@@ -31,6 +31,8 @@
             padding-left: max(10px, env(safe-area-inset-left));
             padding-right: max(10px, env(safe-area-inset-right));
             -webkit-tap-highlight-color: transparent;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
             overflow-x: hidden;
         }
 
@@ -172,7 +174,9 @@
             border: none;
             background: transparent;
             font-family: inherit;
-            font-size: 0.9rem;
+            /* iPhoneは16pxより小さい文字の入力欄をさわると画面を拡大してしまうので16pxに */
+            font-size: 16px;
+            overflow: hidden;
             font-weight: 700;
             color: inherit;
             resize: none;
@@ -382,6 +386,8 @@
             textarea.className = 'note-textarea';
             textarea.placeholder = 'メモを書いてね…';
             textarea.value = note.text;
+            textarea.rows = 1;
+            textarea.addEventListener('input', () => autoGrow(textarea));
 
             let saveTimer;
             textarea.addEventListener('input', () => {
@@ -404,6 +410,16 @@
             return div;
         }
 
+        // 書いた分だけ付箋がのびるように
+        function autoGrow(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = textarea.scrollHeight + 'px';
+        }
+
+        function growAll() {
+            document.querySelectorAll('.note-textarea').forEach(autoGrow);
+        }
+
         function renderNotes() {
             const grid = document.getElementById('notesGrid');
             grid.innerHTML = '';
@@ -412,6 +428,7 @@
                 grid.appendChild(createNoteElement(note));
             });
             updateCount();
+            requestAnimationFrame(growAll);
         }
 
         function addNote(color) {
@@ -472,6 +489,8 @@
         });
 
         renderNotes();
+        document.fonts && document.fonts.ready.then(growAll);
+        window.addEventListener('resize', growAll);
 
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
