@@ -25,6 +25,10 @@ export const DISHES = [
     { id: 'dadacha', name: 'だだちゃ豆' },
     { id: 'kaki', name: '庄内柿' },
     { id: 'fu', name: 'お麩' },
+    // 大みそか・お正月（fuyu.js の pickDish が、その日だけ出す）
+    { id: 'soba', name: '年越しそば' },
+    { id: 'zoni', name: 'お雑煮' },
+    { id: 'mochi', name: 'つきたてのお餅' },
 ];
 
 // 左から 396Hz（子みくろん・みくろん姉）、528Hz（まの）、963Hz（クロミちゃん）、♾️Hz（みかにゃん）。
@@ -135,6 +139,42 @@ function buildDish(id) {
             });
             [[0.078, 0.06, 0.6], [-0.085, 0.035, -0.4]].forEach(([x, z, r]) => { cbox(g, 0.034, 0.006, 0.012, 0x7fc46a, x, 0.106, z).rotation.y = r; });
             break;
+        case 'soba': {
+            // 年越しそば：あったかいおつゆに、おそば・えびの天ぷら・ねぎ
+            bowl();
+            cyl(g, 0.128, 0.128, 0.01, 0x9a6a3c, 0, 0.088, 0, 24);
+            for (let i = 0; i < 7; i++) {
+                const n = cbox(g, 0.2, 0.012, 0.014, 0x8a7a68, 0, 0.098, -0.07 + i * 0.022);
+                n.rotation.y = 0.2 * Math.sin(i * 1.7);
+            }
+            const ebi = mesh(new THREE.CapsuleGeometry(0.03, 0.12, 4, 8), mat(0xf2b85c), g, 0.02, 0.115, 0.03);
+            ebi.rotation.set(0, 0.6, Math.PI / 2);
+            cbox(g, 0.022, 0.02, 0.03, 0xff6b4a, 0.085, 0.118, -0.02).rotation.y = 0.6;
+            [[-0.06, -0.05], [-0.04, 0.06], [0.07, 0.07]].forEach(([x, z]) => cyl(g, 0.012, 0.012, 0.006, 0x7fc46a, x, 0.104, z, 8));
+            break;
+        }
+        case 'zoni': {
+            // 山形のお雑煮：赤いおわんに、しかくいお餅・とり肉・ごぼう・せり・なると
+            cyl(g, 0.14, 0.09, 0.1, 0xc0392b, 0, 0, 0, 24);
+            cyl(g, 0.128, 0.128, 0.01, 0xf3e3c3, 0, 0.088, 0, 24);
+            cbox(g, 0.08, 0.035, 0.07, 0xfffcf5, -0.02, 0.1, -0.01).rotation.y = 0.3;
+            [[0.06, 0.04], [0.05, -0.06]].forEach(([x, z]) => ball(g, 0.024, 0xe8c9a6, x, 0.098, z));
+            [[-0.07, 0.06, 0.4], [0.075, -0.005, -0.7]].forEach(([x, z, r]) => { cbox(g, 0.05, 0.008, 0.012, 0x8a5a3c, x, 0.1, z).rotation.y = r; });
+            cyl(g, 0.03, 0.03, 0.012, 0xffffff, -0.06, 0.1, -0.06, 14);
+            cyl(g, 0.014, 0.014, 0.014, 0xff86c2, -0.06, 0.1, -0.06, 10);
+            [[0.01, 0.07, 0.3], [-0.085, -0.01, -0.5]].forEach(([x, z, r]) => { cbox(g, 0.045, 0.006, 0.016, 0x5fae6a, x, 0.104, z).rotation.y = r; });
+            break;
+        }
+        case 'mochi':
+            // つきたてのお餅：あんこ・ずんだ・納豆（山形は、お餅をいろんな味で食べる）
+            plate();
+            [[-0.07, 0.02, 0x6a3a3c], [0.06, 0.04, 0x9ad66a], [0, -0.07, 0xc9a26a]].forEach(([x, z, c]) => {
+                const m = ball(g, 0.055, 0xfffcf5, x, 0.04, z);
+                m.scale.y = 0.55;
+                const top = ball(g, 0.05, c, x, 0.058, z);
+                top.scale.y = 0.4;
+            });
+            break;
         case 'dadacha':
         default:
             plate();
@@ -209,6 +249,8 @@ export function buildHouse(W) {
     const left = exteriorWall([-1, 0, 0], [[-6, -3.92, -6, 3.92]]);
     const right = exteriorWall([1, 0, 0], [[6, -3.92, 6, 3.92]]);
     const front = exteriorWall([0, 0, 1], [[-6.08, 4, 4.0, 4], [5.1, 4, 6.08, 4]]);
+    // かべにかざるもの（お正月のしめ飾り・書き初め）は、かべといっしょに見えたりかくれたりするように
+    W.wallDecor = { back: back.decor, left: left.decor, right: right.decor, front: front.decor };
 
     const glassMat = new THREE.MeshBasicMaterial({ color: 0xcfe8ff });
     W.glassMat = glassMat;
@@ -286,6 +328,8 @@ export function buildHouse(W) {
     cyl(ctab, 0.04, 0.06, 0.12, 0xcbb8f3, -0.3, 0.36, -0.05);
     ball(ctab, 0.06, 0xff6bae, -0.3, 0.53, -0.05);
     nav.block(-4.05, -1.8, -2.95, -1.2, 0.28);
+    // 冬は、このローテーブルがこたつになる（winter.js）
+    W.coffeeTable = ctab;
 
     const rug = mesh(new THREE.CircleGeometry(1.55, 48), new THREE.MeshLambertMaterial({ map: T.rugTexture() }), root, -3.5, y0 + 0.006, -1.2, false);
     rug.rotation.x = -Math.PI / 2;

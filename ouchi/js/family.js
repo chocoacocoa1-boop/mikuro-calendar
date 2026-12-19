@@ -206,17 +206,17 @@ function* inTurn(a, choose) {
     turnAt = a.quietAt + 0.5;
 }
 
-const alive = (v) => v.state === 'visiting';
+export const alive = (v) => v.state === 'visiting';
 // 子みくろんがさそえる人（ふたり遊びの最中の人はのぞく）
-const avail = () => present().filter((v) => v.greeted && !v.busy);
+export const avail = () => present().filter((v) => v.greeted && !v.busy);
 const group = (n) => shuffle(avail()).slice(0, n);
-const byOrder = (vs) => [...vs].sort((a, b) => ORDER.indexOf(a.def.id) - ORDER.indexOf(b.def.id));
+export const byOrder = (vs) => [...vs].sort((a, b) => ORDER.indexOf(a.def.id) - ORDER.indexOf(b.def.id));
 // まのが「お茶会をひらく」を押したとき：ひとりならふたりでお茶、ふたり以上ならみんなでお茶会
 export const teaKind = () => {
     const n = avail().length;
     return n >= 2 ? 'party' : n === 1 ? 'tea' : null;
 };
-const names = (agents) => agents.map((a) => a.visitor).sort((a, b) => ORDER.indexOf(a.def.id) - ORDER.indexOf(b.def.id)).map((v) => v.def.name).join('と');
+export const names = (agents) => agents.map((a) => a.visitor).sort((a, b) => ORDER.indexOf(a.def.id) - ORDER.indexOf(b.def.id)).map((v) => v.def.name).join('と');
 const pairKey = (v, w) => [v.def.id, w.def.id].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).join('+');
 
 export function init() {
@@ -356,7 +356,8 @@ function* arrive(v) {
         yield* sleepVisit(v);
         return;
     }
-    a.say(pick(v.def.lines.arrive));
+    // 松の内に、その年はじめて来てくれたときは「あけましておめでとう」（fuyu.js）
+    a.say(ctx.fuyu.arriveLine(v) ?? pick(v.def.lines.arrive));
     react('arrive', { name: v.def.name }, 0);
     ctx.life.greet(v);
     ctx.dog.welcome(v);
@@ -484,6 +485,8 @@ function* goHome(v, quiet, line) {
 // 21:30：みんな帰る時間。お泊まりがまだ決まっていなければ、ひとりが「泊まっていってもいい？」と言いだすことも
 export function curfew() {
     const s = S(), k = ctx.km;
+    // 大みそかの夜は、みんなで年越し（帰るのは、年があけて子みくろんがおやすみするとき）
+    if (ctx.fuyu.eveParty()) return;
     let guest = staying();
     if (!guest && k.actId !== 'resonance' && !k.sleeping) {
         const cands = rt.filter(canStay);
@@ -796,7 +799,7 @@ function* visitorIdle(v) {
 // ── 一緒にすること（子みくろんの行動として動く）──
 // 来てくれた人たちに、それぞれの場所へ来てもらう。最初の人がそろったら始める（ほかの人は、来られた人だけ）。
 // body(a, more)：a は最初の人、more はほかに来られた人たち。quiet：そのあいだ、ほかのおしゃべりに割りこまれない
-function* gather(k, kSpot, members, body, quiet = true) {
+export function* gather(k, kSpot, members, body, quiet = true) {
     const meet = { done: false };
     for (const m of members) m.v.agent.setCo(join(m.v.agent, m.spot, meet, m.pose));
     const ready = (m) => m.v.agent.atSpot && alive(m.v);
@@ -821,7 +824,7 @@ function* together(k, v, kSpot, vSpot, vPose, body, quiet = true) {
     yield* gather(k, kSpot, [{ v, spot: vSpot, pose: vPose }], body, quiet);
 }
 
-function castOf(k, agents) {
+export function castOf(k, agents) {
     const cast = { k };
     for (const a of agents) cast[a.visitor.def.id] = a;
     return cast;
@@ -1166,7 +1169,7 @@ export const SOCIAL = {
                 }
             });
             if (!dish) {
-                const id = pick(['onigiri', 'lafrance', 'sakuranbo', 'kaki']);
+                const id = ctx.fuyu.dish(hour()) ?? pick(['onigiri', 'lafrance', 'sakuranbo', 'kaki']);
                 dish = DISHES.find((d) => d.id === id);
                 S().food = dish.id;
                 W().placeFood(dish.id);
@@ -1940,7 +1943,7 @@ export function checkResonance() {
     if (resonanceLock) return;
     if (!rt.every((v) => v.state === 'visiting' && v.greeted)) return;
     const k = ctx.km;
-    if (k.deepSleep || k.actId === 'greet' || k.actId === 'resonance' || hour() >= 21.2) return;
+    if (k.deepSleep || k.actId === 'greet' || k.actId === 'resonance' || ctx.fuyu.big(k.actId) || hour() >= 21.2) return;
     resonanceLock = true;
     k.actId = 'resonance';
     k.setCo(resonance(k));

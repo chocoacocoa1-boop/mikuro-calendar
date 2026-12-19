@@ -272,7 +272,7 @@ function monologue(k, guests) {
     if (!free(k, 3)) return;
     if (k.sleeping) {
         if (chance(0.7)) {
-            k.say(fillDog(pickFresh(SLEEP_TALK)), 3);
+            k.say(fillDog(ctx.fuyu.sleepLine() ?? pickFresh(SLEEP_TALK)), 3);
             ctx.fx.emoji(k.headPos(), '💤', { rise: 40 });
         }
         return;
@@ -302,6 +302,8 @@ function monologue(k, guests) {
     if (st.nakayoshi < 30) add(2, MONO.lonely);
     if (st.nakayoshi > 80) add(1.5, MONO.loved);
     add(1.3, MONO.time[h >= 14.8 && h < 15.6 ? 'snack' : timeKey()]);
+    // 雪の日・大みそか・お正月（fuyu.js）
+    ctx.fuyu.mono(add);
     add(1.1, memoryLines());
     add(since > 50 ? 2.5 : 0.8, MONO.toMano);
     if (since > 70) add(2, MONO.wantPet);
@@ -341,7 +343,7 @@ function guestLine(v) {
         a.say(watch);
         return;
     }
-    a.say(pickFresh([...v.def.lines.idle, ...GUEST_IDLE[v.def.id]]));
+    a.say(ctx.fuyu.guestLine(v) ?? pickFresh([...v.def.lines.idle, ...GUEST_IDLE[v.def.id]]));
 }
 
 // ── マロンのひとりしぐさ ──
@@ -368,7 +370,9 @@ function dogLine() {
     } else if (!indoorsOf(a)) pool.push(...(ctx.world.env.night > 0.5 ? DOG_MONO.night : DOG_MONO.garden));
     else pool.push(...DOG_MONO.idle, ...DOG_MONO.indoor);
     if (d.D.shy) pool.push(...DOG_MONO.shy);
-    a.say(pickFresh(pool));
+    // 雪の上・こたつのそば（fuyu.js）
+    const fy = ctx.fuyu.dogLines(a);
+    a.say(pickFresh(fy && chance(0.6) ? fy : pool));
 }
 
 // ── まわりの人のひとこと ──

@@ -12,6 +12,8 @@ const S = () => ctx.state;
 
 export const isNight = () => {
     const h = hour();
+    // 大みそかは、年越しがすむまで夜ふかし（fuyu.js）
+    if (ctx.fuyu?.stayUp()) return false;
     return h >= 22.5 || h < 6.5;
 };
 const isBedtime = () => {
@@ -33,7 +35,8 @@ function sparkle(k, chars, n = 4) {
 function pickDish() {
     const h = hour();
     const pool = h < 10 ? ['onigiri', 'lafrance', 'sakuranbo', 'kaki'] : h < 16 ? ['ramen', 'tamakon', 'onigiri', 'dadacha', 'fu'] : ['imoni', 'imoni', 'dadacha', 'tamakon', 'fu', 'kaki'];
-    const id = pick(pool);
+    // 大みそかの夜は年越しそば、お正月はお雑煮やお餅（fuyu.js）
+    const id = ctx.fuyu.dish(h) ?? pick(pool);
     return DISHES.find((d) => d.id === id);
 }
 
@@ -206,7 +209,7 @@ const COMMIT_GOAL = 100;
 const FIREWORK_COLORS = [[0xff5fae, 0xffa3d2], [0x4fd6a0, 0xa8f0d0], [0x9a7df0, 0xcdbdff], [0xff9a3d, 0xffd36b], [0xffd23d, 0xfff1a8]];
 
 // いま見えているところの空に、花火を n 発あげる（場所と大きさは、画面のひろさに合わせる）。さいごのハートがひらくまでの秒数を返す
-function fireworkShow(n = 9) {
+export function fireworkShow(n = 9) {
     const v = ctx.cam.view();
     const R = clamp(Math.min(v.w, v.h) * 0.2, 0.8, 2.6);
     const lift = 1 / Math.max(0.35, Math.sin(v.polar));
@@ -402,7 +405,7 @@ function* actBath(k) {
             addStat('genki', dt * 0.12);
             if (t > bt) {
                 bt = t + rand(10, 16);
-                murmur(k, L.bath);
+                murmur(k, ctx.fuyu.bathLines() ?? L.bath);
                 ctx.fx.emoji(k.headPos(), '♨️', { rise: 40 });
             }
         });
@@ -527,7 +530,7 @@ function* actWindow(k) {
     k.label = '窓の外をながめている';
     yield* waitMin(rand(3, 5));
     const h = hour();
-    say(k, h >= 16.8 && h < 19 ? L.windowEve : W().env.night > 0.5 ? L.windowNight : L.windowDay);
+    say(k, ctx.fuyu.windowLines() ?? (h >= 16.8 && h < 19 ? L.windowEve : W().env.night > 0.5 ? L.windowNight : L.windowDay));
     yield* waitMin(rand(6, 10), (dt) => addStat('tanoshisa', dt * 0.15));
     tally('窓の外をながめた');
 }
@@ -537,7 +540,7 @@ function* actStroll(k) {
     for (const [x, z] of shuffle(W().strollPoints).slice(0, 3)) {
         yield* walkTo(k, x, z);
         k.pose = 'look';
-        if (chance(0.55)) murmur(k, L.stroll);
+        if (chance(0.55)) murmur(k, ctx.fuyu.strollLines() ?? L.stroll);
         yield* waitMin(rand(3, 6), (dt) => addStat('tanoshisa', dt * 0.2));
         k.pose = 'stand';
     }
@@ -652,6 +655,8 @@ function chooseActivity(k) {
     for (const [id, score] of ctx.family.socialCandidates()) add(id, score);
     // マロンとすること（ごはん・おさんぽ・取ってこい・ブラッシング）
     for (const [id, score] of ctx.dog.candidates()) add(id, score);
+    // 冬とお正月（雪だるま・雪合戦・こたつ・年越し・初日の出・書き初め）
+    for (const [id, score] of ctx.fuyu.candidates()) add(id, score);
     for (const x of c) {
         x.score *= rand(0.75, 1.25);
         if (x.id === k.lastAct) x.score *= 0.25;
@@ -667,6 +672,7 @@ function makeGen(k, id, arg) {
     k.actId = id;
     const fam = ctx.family;
     if (ctx.dog.PLAY[id]) return ctx.dog.PLAY[id](k);
+    if (ctx.fuyu.ACTS[id]) return ctx.fuyu.ACTS[id](k, arg);
     if (fam.SOCIAL[id]) {
         const v = arg ?? fam.pickPartner(id);
         if (v) return fam.SOCIAL[id](k, v);
@@ -683,8 +689,11 @@ export function startAct(k, id, arg) {
     k.setCo(makeGen(k, id, arg));
 }
 
+// お出迎え・共鳴・年越しのような大きな行事の最中は、ほかのことで止めない
+const bigAct = (k) => k.actId === 'greet' || k.actId === 'resonance' || ctx.fuyu.big(k.actId);
+
 export function canInterrupt(k) {
-    return !k.deepSleep && k.actId !== 'greet' && k.actId !== 'resonance';
+    return !k.deepSleep && !bigAct(k);
 }
 
 // ── お出迎え・お見送り（来た順・帰る順に）──
@@ -695,14 +704,14 @@ export function greet(v) {
 // 帰る人を門まで送る。寝ていたり共鳴の途中だったりして送れないときは false
 export function seeOff(v) {
     const k = ctx.km;
-    if (k.sleeping || k.actId === 'resonance') return false;
+    if (k.sleeping || k.actId === 'resonance' || ctx.fuyu.big(k.actId)) return false;
     door(k, v, true);
     return true;
 }
 
 function door(k, v, bye) {
     (k.doorQueue ||= []).push({ v, bye });
-    if (k.actId !== 'greet' && k.actId !== 'resonance') {
+    if (!bigAct(k)) {
         k.actId = 'greet';
         k.setCo(actDoor(k));
     }
@@ -783,14 +792,19 @@ function* actGreet(k, v) {
     if (v.state !== 'visiting') return;
     k.faceTo(a.pos.x, a.pos.z);
     a.faceTo(k.pos.x, k.pos.z);
-    k.pose = 'happy';
-    k.say(pick(v.def.lines.greetK));
-    ctx.fx.burst(k.headPos(), ['💖', '✨', v.def.emoji], 5);
-    ctx.sound.pet();
-    yield* waitMin(3);
-    a.pose = 'happy';
-    a.say(pick(v.def.lines.reply));
-    yield* waitMin(3);
+    if (v.ny) {
+        // お正月：あけましておめでとうと、おくりもの（fuyu.js）
+        yield* ctx.fuyu.nyGreet(k, v);
+    } else {
+        k.pose = 'happy';
+        k.say(pick(v.def.lines.greetK));
+        ctx.fx.burst(k.headPos(), ['💖', '✨', v.def.emoji], 5);
+        ctx.sound.pet();
+        yield* waitMin(3);
+        a.pose = 'happy';
+        a.say(pick(v.def.lines.reply));
+        yield* waitMin(3);
+    }
     k.pose = 'stand';
     a.pose = 'stand';
     v.greeted = true;
@@ -816,6 +830,8 @@ export function sim(dt) {
         say(k, L.lightsOn);
     }
     if (cross(21.5 * 60)) ctx.family.curfew();
+    // 大みそかの23時：みんなで年越し
+    if (cross(23 * 60) && ctx.fuyu.eveParty() && canInterrupt(k) && k.actId !== 'toshikoshi') startAct(k, 'toshikoshi');
     if (cross(10 * 60)) ctx.family.checkoutAll();
 
     const asleep = k.sleeping;
@@ -929,6 +945,7 @@ function lightReact(k, on) {
 
 const REQ = {
     dogbowl: 'feed', dogwalk: 'walk',
+    kotatsu: 'kotatsu',
     bed: 'nap', sofa: 'read', bookshelf: 'read', desk: 'code', table: 'eat', fridge: 'eat', cook: 'eat',
     fork: 'listen', flowerbed: 'water', cherry: 'cherry', onsen: 'bath', calendar: 'calendar', bench: 'bench',
 };
@@ -952,6 +969,8 @@ export function request(id, data) {
     touch();
     if (id === 'lamp' || id === 'lantern') { toggleLights(); return; }
     if (id === 'drawing') { showDrawing(Math.max(0, data?.n ?? 0)); return; }
+    if (id === 'snowman') { k.say(ctx.fuyu.tapSnowman(data?.slot ?? 0)); return; }
+    if (id === 'kakizome') { k.say(ctx.fuyu.tapKakizome()); return; }
     if (k.deepSleep) {
         ctx.fx.toast('子みくろんはぐっすり眠っている…💤');
         return;
@@ -1018,7 +1037,7 @@ function talkSpecial(reply) {
         case '@hungry': return st.onaka < 60 ? 'おなかすいたっちゃ〜…ごはん、こしゃってくるべ〜🍳' : 'さっき食べたばっかりだべ〜😋';
         case '@doing': return `いまはね、${k.label || 'のんびりしてる'}だよ〜`;
         case '@code': return `コード書くの大好きだべ〜！今まで${s.commits}回コミットしたっちゃ💪`;
-        case '@sky': return W().env.night > 0.5 ? 'お星さまきれいだべ〜✨' : 'いいお天気だなぁ〜☀️';
+        case '@sky': return ctx.fuyu.skyLine() ?? (W().env.night > 0.5 ? 'お星さまきれいだべ〜✨' : 'いいお天気だなぁ〜☀️');
         case '@cherry': return `さくらんぼ、${s.cherries}個とれたよ〜🍒 山形の宝石だべ〜`;
         case '@genki':
             if (st.genki > 60) return 'げんきいっぱいだっちゃ〜！💪 まのは元気〜？';
@@ -1061,9 +1080,11 @@ export function talk(text) {
         addStat('nakayoshi', 3);
         tally(ans.store ? `まのの${MEMO_NAMES[ans.id]}は「${ans.a}」だって📝` : 'まのが今日のことを教えてくれた💬');
     } else {
-        const rule = TALK.find(([re]) => re.test(t));
-        reply = talkSpecial(rule ? pick(rule[1]) : pick(/[?？]$/.test(t) ? TALK_ASK : TALK_DEFAULT));
-        topic = rule?.[2] ?? 'default';
+        // 雪・雪だるま・こたつ・お正月の話（fuyu.js）。雪だるまや雪合戦は、そのままはじめる
+        const fy = ctx.fuyu.hear(t);
+        const rule = fy ? null : TALK.find(([re]) => re.test(t));
+        reply = fy ?? talkSpecial(rule ? pick(rule[1]) : pick(/[?？]$/.test(t) ? TALK_ASK : TALK_DEFAULT));
+        topic = fy ? null : rule?.[2] ?? 'default';
     }
     const sec = Math.max(4.2, speechSec(reply));
     hush(sec + 2.5);

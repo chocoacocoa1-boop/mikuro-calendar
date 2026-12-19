@@ -627,6 +627,27 @@ export function softDotTexture(inner = 'rgba(255,255,255,1)', outer = 'rgba(255,
 }
 
 // 花火の火花：その色の、まあるいつぶ（まんなかだけ白く光って、ふちはふんわり消える）。color は '#rrggbb'
+// 初日の出のおひさま：まんまるのお日さまと、やわらかい光の輪
+export function sunTexture() {
+    const c = makeCanvas(128, 128);
+    const g = c.getContext('2d');
+    const halo = g.createRadialGradient(64, 64, 18, 64, 64, 64);
+    halo.addColorStop(0, 'rgba(255,196,120,0.85)');
+    halo.addColorStop(0.45, 'rgba(255,160,110,0.35)');
+    halo.addColorStop(1, 'rgba(255,150,120,0)');
+    g.fillStyle = halo;
+    g.fillRect(0, 0, 128, 128);
+    const disk = g.createRadialGradient(58, 58, 2, 64, 64, 24);
+    disk.addColorStop(0, '#fffbe8');
+    disk.addColorStop(0.6, '#ffd27a');
+    disk.addColorStop(1, '#ff9a5a');
+    g.fillStyle = disk;
+    g.beginPath();
+    g.arc(64, 64, 24, 0, Math.PI * 2);
+    g.fill();
+    return tex(c);
+}
+
 export function glowDotTexture(color) {
     const c = makeCanvas(64, 64);
     const g = c.getContext('2d');
