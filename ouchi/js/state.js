@@ -41,6 +41,13 @@ export function defaultState() {
         stayNight: 0,     // さいごにだれかが泊まった夜（その夜がはじまった日）。1日ひとりまで
         stayLast: null,   // さいごに泊まった人
         stays: 0,         // お泊まりの回数
+        // 冬とお正月（fuyu.js）
+        snowmen: [],      // お庭の雪だるま（スロットごとに { kind, day } か null）。春になるととける
+        snowmanDay: 0,    // さいごに雪だるまをこしゃった日
+        toshi: 0,         // さいごにみんなで年越しした年（あけた年。2027 など）
+        hatsuhi: 0,       // さいごに初日の出を見た年
+        kakizome: null,   // 書き初め { year, word }
+        nyGreet: null,    // その年、お正月のあいさつをすませた人 { year, ids }
     };
 }
 

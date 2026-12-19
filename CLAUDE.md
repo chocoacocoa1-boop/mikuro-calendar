@@ -27,6 +27,7 @@
   - コミットのお祝い：100回目（life.js の `COMMIT_GOAL`）に `commitParty`。ファンファーレ（audio.js の `fanfare`）と花火（fx.js の `firework`。あげる場所は life.js の `fireworkShow` が画面のひろさから決める）、そのあいだだけ空が夕やみになる（env.js の `dusk`）。すんだ印は `state.commitParty`。もう100回をこえていた子は、つぎのコミットでお祝いする
   - マロン（いっしょに暮らしている子）：まのがずっと前に暮らした保護わんこ（ヨークシャーテリアミックスの女の子で自分のことは「ぼく」、明るい栗色、頭にピンクのリボン、臆病だけどやさしい）。暮らしは `ouchi/js/dog.js`（ふだんの過ごし方・お出迎え・`PLAY` の子みくろんとの遊び・`DOG_PAIR` のお客さんとの遊び）、見た目は `clawd.js` の `makeDog`、名前は lines.js の `DOG`、台本は convos.js の `DOG_*`。みかにゃんとは「再会」（ちっちゃい仔猫のみかにゃんがマロンのところに迷いこんで、なかよしになった）。なぜここにいるかは語らない（重い言葉は使わない。首輪の小さな星のチャームだけ）
   - お泊まり（1日ひとりまで）：family.js の「お泊まり」の節（`askStay`・`curfew` で言いだす・`tuckIn`・`guestSleep`・`goodMorning`・`SOCIAL.breakfast`・`restore`）。台本は convos.js の `STAY`、セリフは DEFS の `stay*`。セーブは `state.stay`・`stayNight`
+  - 冬とお正月（ver.14）：季節は**ほんとうの日付**で決める（`ouchi/js/season.js`。12〜2月が冬、12/28〜1/7がお正月かざり、1/2〜7が書き初め。デバッグは `?date=2026-12-31T23:59:50`・`?snow=1|0`）。見た目は `ouchi/js/winter.js`（雪景色・雪だるま `makeSnowman`（6種類、置き場所は `SNOWMAN_SLOTS` の3つ）・こたつ・門松・しめ飾り・鏡もち・書き初めの掛け軸）、遊びは `ouchi/js/fuyu.js` の `ACTS`（`snowman`・`snowball`・`kotatsu`・大みそかの `toshikoshi`・まのの時計の0時の `akeome`・`hatsuhinode`・`kakizome`）。台本は convos.js の `FUYU`。セーブは `state.snowmen`・`toshi`（年越しした年）・`hatsuhi`・`kakizome`・`nyGreet`
 - `character-sheet/`：おうちのみんなのキャラクターシート（3Dモデルの4方向・背くらべ・Higgsfieldのイラスト版・カラー・セリフ）。`ouchi/js/clawd.js` の見た目を変えたら、`tools/render.js`（Playwrightで4方向を撮影）→ `tools/crop.py`（切り抜き）で撮り直す
 
 ## ふたりの宝物庫（Notion）

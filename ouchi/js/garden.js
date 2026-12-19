@@ -5,6 +5,11 @@ import { rand } from './util.js';
 
 export const FLOWER_COLORS = [0xff8cc6, 0xb9a2f0, 0xffffff, 0xffd56b, 0xff6b8f];
 
+// 柵の外の木々（冬は、てっぺんに雪がつもる：winter.js）
+export const TREES = [[-8.6, 6.8, 'pink', 1.1], [12.9, 7.0, 'green', 1.2], [12.6, -2.6, 'pink', 1.0], [-8.4, -2.2, 'green', 1.2],
+    [2.2, -6.9, 'green', 1.3], [-4.6, -6.9, 'pink', 1.1], [9.4, -6.6, 'green', 1.0], [-9.0, 2.4, 'green', 1.0],
+    [-3.0, 11.6, 'green', 1.1], [3.4, 11.9, 'pink', 1.0], [13.6, 2.4, 'green', 0.9], [-7.6, 11.0, 'pink', 0.9]];
+
 // いちばん大きいみくろん姉（腕まで約1.6）のとなりでも重ならない間隔で、3席
 const BENCH = { x: 1.15, z: 4.95, len: 3.9, gap: 1.4 };
 
@@ -249,10 +254,7 @@ export function buildGarden(W) {
     nav.blockCircle(5.4, 7.2, 0.12, 0.25);
 
     // ── 柵の外の木々 ──
-    [[-8.6, 6.8, 'pink', 1.1], [12.9, 7.0, 'green', 1.2], [12.6, -2.6, 'pink', 1.0], [-8.4, -2.2, 'green', 1.2],
-        [2.2, -6.9, 'green', 1.3], [-4.6, -6.9, 'pink', 1.1], [9.4, -6.6, 'green', 1.0], [-9.0, 2.4, 'green', 1.0],
-        [-3.0, 11.6, 'green', 1.1], [3.4, 11.9, 'pink', 1.0], [13.6, 2.4, 'green', 0.9], [-7.6, 11.0, 'pink', 0.9]]
-        .forEach(([x, z, k, s]) => tree(root, x, z, k, s));
+    TREES.forEach(([x, z, k, s]) => tree(root, x, z, k, s));
 
     // 草と小さな花
     const tuftGeo = new THREE.ConeGeometry(0.06, 0.2, 4);
@@ -281,6 +283,8 @@ export function buildGarden(W) {
     dots.count = nd;
     tufts.receiveShadow = true;
     root.add(tufts, dots);
+    // 冬は、雪にうもれる
+    W.grass = [tufts, dots];
 
     // ── 行き先 ──
     Object.assign(W.spots, {
@@ -299,9 +303,12 @@ export function buildGarden(W) {
     W.ballBounds = { x0: -6.2, x1: 10.5, z0: 4.55, z1: 8.5 };
     // ベンチは壁までつながっていることにする（うしろのすきまにボールが入りこまないように）
     W.ballObstacles = [[-4.8, 5.5, -1.2, 6.3], [benchRect[0], 3.5, benchRect[2], benchRect[3]], [5.25, 7.05, 5.55, 7.35], [6.8, 8.3, 7.0, 8.5]];
+    // 雪だるまがあるときは、そのぶんを足す（winter.js）
+    W.ballObstaclesBase = W.ballObstacles.slice();
 
     W.updaters.push((dt) => {
-        const base = 0.16 + 0.32 * W.env.night + (W.onsenUsers > 0 ? 0.25 : 0);
+        // 冬は湯気がもくもく（雪見風呂）
+        const base = 0.16 + 0.32 * W.env.night + (W.onsenUsers > 0 ? 0.25 : 0) + 0.22 * (W.snowLevel ?? 0);
         steam.forEach((s) => {
             s.t += dt * 0.12;
             if (s.t > 1) {

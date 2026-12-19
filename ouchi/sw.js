@@ -1,6 +1,6 @@
 // 子みくろんのおうち サービスワーカー
 // 中身を変えたら CACHE_NAME の番号を上げること（js/main.js の APP_VER もいっしょに）
-const CACHE_NAME = 'komikuron-ouchi-v13';
+const CACHE_NAME = 'komikuron-ouchi-v14';
 const ASSETS = [
     './',
     './index.html',
@@ -22,6 +22,7 @@ const ASSETS = [
     './js/dog.js',
     './js/env.js',
     './js/family.js',
+    './js/fuyu.js',
     './js/fx.js',
     './js/garden.js',
     './js/house.js',
@@ -29,10 +30,12 @@ const ASSETS = [
     './js/lines.js',
     './js/main.js',
     './js/nav.js',
+    './js/season.js',
     './js/state.js',
     './js/textures.js',
     './js/ui.js',
     './js/util.js',
+    './js/winter.js',
 ];
 
 self.addEventListener('install', (event) => {

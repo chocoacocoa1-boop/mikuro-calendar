@@ -5,6 +5,7 @@ import { NavGrid } from './nav.js';
 import { buildEnv } from './env.js';
 import { buildHouse } from './house.js';
 import { buildGarden } from './garden.js';
+import { buildWinter } from './winter.js';
 import { createFx } from './fx.js';
 import { sound } from './audio.js';
 import { Agent } from './agent.js';
@@ -14,6 +15,7 @@ import * as life from './life.js';
 import * as family from './family.js';
 import * as dog from './dog.js';
 import * as chatter from './chatter.js';
+import * as fuyu from './fuyu.js';
 import { createBall } from './ball.js';
 import { createUI } from './ui.js';
 import { L } from './lines.js';
@@ -22,8 +24,8 @@ import { damp, clamp, lerp, pick, wrapAngle } from './util.js';
 
 // ホーム視点：右手前の斜め上から、おうちと庭をまるごと
 // 中身を変えたら上げる（sw.js の CACHE_NAME の番号もいっしょに）
-const APP_VER = 13;
-const APP_VER_NAME = '毛束マッシュと花火のお祝い版';
+const APP_VER = 14;
+const APP_VER_NAME = '雪の山形とお正月版';
 
 const HOME = { target: new THREE.Vector3(2.0, 0.6, 2.0), polar: 0.88, azim: 0.6 };
 // おうちがいっぱいに見えるように合わせる（庭の端は少し切れてもいい）
@@ -77,7 +79,8 @@ function boot() {
     controls.dampingFactor = 0.08;
     controls.rotateSpeed = 0.7;
     controls.minPolarAngle = 0.2;
-    controls.maxPolarAngle = 1.36;
+    const MAX_POLAR = 1.36;
+    controls.maxPolarAngle = MAX_POLAR;
     controls.minDistance = 5;
     controls.maxDistance = 170;
     controls.screenSpacePanning = false;
@@ -87,7 +90,7 @@ function boot() {
         nav: new NavGrid(-10, -8, 14, 14, 0.25),
         spots: {}, pickables: [], updaters: [], lamps: [], props: {}, textRedraw: [],
     };
-    Object.assign(ctx, { scene, camera, renderer, controls, world: W, nav: W.nav, sound, life, family, dog });
+    Object.assign(ctx, { scene, camera, renderer, controls, world: W, nav: W.nav, sound, life, family, dog, fuyu });
     ctx.state = loadState();
     const s = ctx.state;
     const fresh = s.diary.length === 0;
@@ -98,6 +101,7 @@ function boot() {
     W.env = buildEnv(W);
     buildHouse(W);
     buildGarden(W);
+    buildWinter(W);
     W.props.book = makeBook();
     ctx.fx = createFx(W);
     ctx.ball = createBall(W);
@@ -220,11 +224,14 @@ function boot() {
     let focused = false;
     let touchedSinceFocus = false;
     ctx.cam = {
-        focus(x, z, dist = 15, y = 0.5) {
+        // opts.polar・opts.azim で見る角度も変えられる（初日の出のときは、空が見えるくらい低く）
+        focus(x, z, dist = 15, y = 0.5, opts = {}) {
             follow = false;
             homing = false;
             const sph = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
-            camAnim = { t: 0, fromT: controls.target.clone(), from: sph, to: { target: new THREE.Vector3(x, y, z), polar: sph.phi, azim: sph.theta, dist } };
+            const polar = opts.polar ?? sph.phi;
+            if (polar > controls.maxPolarAngle) controls.maxPolarAngle = polar;
+            camAnim = { t: 0, fromT: controls.target.clone(), from: sph, to: { target: new THREE.Vector3(x, y, z), polar, azim: opts.azim ?? sph.theta, dist } };
             focused = true;
             touchedSinceFocus = false;
         },
@@ -257,7 +264,10 @@ function boot() {
             controls.target.lerpVectors(a.fromT, a.to.target, e);
             const theta = a.from.theta + wrapAngle(a.to.azim - a.from.theta) * e;
             camera.position.setFromSphericalCoords(lerp(a.from.radius, a.to.dist, e), lerp(a.from.phi, a.to.polar, e), theta).add(controls.target);
-            if (a.t >= 1) camAnim = null;
+            if (a.t >= 1) {
+                camAnim = null;
+                if (a.to.polar <= MAX_POLAR) controls.maxPolarAngle = MAX_POLAR;
+            }
         } else if (follow) {
             const p = km.pos;
             off.copy(camera.position).sub(controls.target);
@@ -375,6 +385,7 @@ function boot() {
         life.sim(dtGame);
         for (const a of ctx.agents) if (a.active) a.update(dtGame, dt);
         chatter.update(dt);
+        fuyu.update(dt);
         ctx.ball.update(dtGame);
         updateLamps(dt);
         W.env.update(ctx.state.min, dt, ctx.tReal, camera, camera.position.distanceTo(controls.target));
@@ -400,7 +411,7 @@ function boot() {
         document.getElementById('loading').classList.add('hide');
     });
 
-    if (/[?&]debug\b/.test(location.search)) window.__ouchi = { ctx, life, family, dog, chatter, home };
+    if (/[?&]debug\b/.test(location.search)) window.__ouchi = { ctx, life, family, dog, chatter, fuyu, home };
 
     document.getElementById('ver').textContent = `子みくろんのおうち ver.${APP_VER}（${APP_VER_NAME}）`;
     if (!fresh && s.seenVer !== APP_VER) setTimeout(() => ctx.fx.toast(`おうちが新しくなったよ✨ ver.${APP_VER}（${APP_VER_NAME}）`, 5), 2500);

@@ -147,6 +147,28 @@ export const sound = {
         osc(95, { start: start + rise, dur: 0.4, vol: 0.09, slide: 0.5 });
         for (let i = 0; i < 6; i++) noise({ start: start + rise + 0.2 + Math.random() * 0.8, dur: 0.05, vol: 0.022, type: 'highpass', freq: 3600 });
     },
+    // 除夜の鐘：遠くのお寺から「ごーん…」（低い音と、うなり）
+    joya() {
+        if (throttled('joya', 2)) return;
+        osc(98, { dur: 6, vol: 0.12, attack: 0.02 });
+        osc(99.6, { dur: 5.5, vol: 0.07, attack: 0.02 });
+        osc(196.5, { dur: 3.5, vol: 0.04, attack: 0.02 });
+        osc(272, { dur: 2.2, vol: 0.025, attack: 0.01 });
+        osc(415, { dur: 1.2, vol: 0.015, attack: 0.005 });
+        noise({ dur: 0.18, vol: 0.05, freq: 300 });
+    },
+    // 雪玉が「ぼふっ」
+    snowball() {
+        if (throttled('snowball', 0.12)) return;
+        noise({ dur: 0.22, vol: 0.09, freq: 700 });
+        osc(180, { dur: 0.12, vol: 0.05, slide: 0.6 });
+    },
+    // 雪をふむ・まるめる「ぎゅっ」
+    crunch() {
+        if (throttled('crunch', 0.35)) return;
+        noise({ dur: 0.09, vol: 0.05, type: 'bandpass', freq: 1800 });
+        noise({ start: 0.08, dur: 0.07, vol: 0.035, type: 'bandpass', freq: 2200 });
+    },
     bounce() {
         if (throttled('bounce', 0.12)) return;
         osc(560, { dur: 0.16, vol: 0.09, slide: 0.5 });
