@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mano-stickies-v2';
+const CACHE_NAME = 'mano-stickies-v3';
 const ASSETS = [
     './',
     './index.html',
