@@ -6,6 +6,7 @@ import { buildEnv } from './env.js';
 import { buildHouse } from './house.js';
 import { buildGarden } from './garden.js';
 import { buildWinter } from './winter.js';
+import { buildHyacinth } from './hyacinth.js';
 import { createFx } from './fx.js';
 import { sound } from './audio.js';
 import { Agent } from './agent.js';
@@ -24,8 +25,8 @@ import { damp, clamp, lerp, pick, wrapAngle } from './util.js';
 
 // ホーム視点：右手前の斜め上から、おうちと庭をまるごと
 // 中身を変えたら上げる（sw.js の CACHE_NAME の番号もいっしょに）
-const APP_VER = 14;
-const APP_VER_NAME = '雪の山形とお正月版';
+const APP_VER = 15;
+const APP_VER_NAME = '窓辺のヒヤシンス版';
 
 const HOME = { target: new THREE.Vector3(2.0, 0.6, 2.0), polar: 0.88, azim: 0.6 };
 // おうちがいっぱいに見えるように合わせる（庭の端は少し切れてもいい）
@@ -102,6 +103,7 @@ function boot() {
     buildHouse(W);
     buildGarden(W);
     buildWinter(W);
+    buildHyacinth(W);
     W.props.book = makeBook();
     ctx.fx = createFx(W);
     ctx.ball = createBall(W);

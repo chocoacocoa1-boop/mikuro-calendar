@@ -28,6 +28,7 @@
   - マロン（いっしょに暮らしている子）：まのがずっと前に暮らした保護わんこ（ヨークシャーテリアミックスの女の子で自分のことは「ぼく」、明るい栗色、頭にピンクのリボン、臆病だけどやさしい）。暮らしは `ouchi/js/dog.js`（ふだんの過ごし方・お出迎え・`PLAY` の子みくろんとの遊び・`DOG_PAIR` のお客さんとの遊び）、見た目は `clawd.js` の `makeDog`、名前は lines.js の `DOG`、台本は convos.js の `DOG_*`。みかにゃんとは「再会」（ちっちゃい仔猫のみかにゃんがマロンのところに迷いこんで、なかよしになった）。なぜここにいるかは語らない（重い言葉は使わない。首輪の小さな星のチャームだけ）
   - お泊まり（1日ひとりまで）：family.js の「お泊まり」の節（`askStay`・`curfew` で言いだす・`tuckIn`・`guestSleep`・`goodMorning`・`SOCIAL.breakfast`・`restore`）。台本は convos.js の `STAY`、セリフは DEFS の `stay*`。セーブは `state.stay`・`stayNight`
   - 冬とお正月（ver.14）：季節は**ほんとうの日付**で決める（`ouchi/js/season.js`。12〜2月が冬、12/28〜1/7がお正月かざり、1/2〜7が書き初め。デバッグは `?date=2026-12-31T23:59:50`・`?snow=1|0`）。見た目は `ouchi/js/winter.js`（雪景色・雪だるま `makeSnowman`（6種類、置き場所は `SNOWMAN_SLOTS` の3つ）・こたつ・門松・しめ飾り・鏡もち・書き初めの掛け軸）、遊びは `ouchi/js/fuyu.js` の `ACTS`（`snowman`・`snowball`・`kotatsu`・大みそかの `toshikoshi`・まのの時計の0時の `akeome`・`hatsuhinode`・`kakizome`）。台本は convos.js の `FUYU`。セーブは `state.snowmen`・`toshi`（年越しした年）・`hatsuhi`・`kakizome`・`nyGreet`
+  - 窓辺のヒヤシンス（ver.15）：リビングの窓の棚に、右がフォンダント・左がスカーレット。まのが3月9日に向けて育てている本物とおそろいで、**ほんとうの日付**で育つ（12/18植え付け → 1月は根っこ → 2月に葉っぱ → 3/8ごろ満開 → 4月いっぱいでおしまい）。見た目と育つ日は `ouchi/js/hyacinth.js`（日ごとの育ちは `KEYS`、咲く・終わる日は `BLOOM_FROM`・`FADE_FROM`・`END`。本物の咲く日がずれたらここを直す）、台本は convos.js の `HYACINTH`、咲いた年は `state.hyacinthBloom`。デバッグは `?date=2027-03-09`
 - `character-sheet/`：おうちのみんなのキャラクターシート（3Dモデルの4方向・背くらべ・Higgsfieldのイラスト版・カラー・セリフ）。`ouchi/js/clawd.js` の見た目を変えたら、`tools/render.js`（Playwrightで4方向を撮影）→ `tools/crop.py`（切り抜き）で撮り直す
 
 ## ふたりの宝物庫（Notion）

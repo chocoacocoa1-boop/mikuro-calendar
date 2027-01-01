@@ -6,6 +6,7 @@ import { goSpot, leaveSpot, walkTo, waitMin, waitUntil, freeSpot, indoors } from
 import { addStat, log, tally, hour, absMin, loggedTonight } from './state.js';
 import { pick, rand, randInt, chance, fill, shuffle, clamp, clockText, speechSec } from './util.js';
 import { free, react, touch, answer, chime, hush, hold } from './chatter.js';
+import * as hyacinth from './hyacinth.js';
 
 const W = () => ctx.world;
 const S = () => ctx.state;
@@ -530,7 +531,9 @@ function* actWindow(k) {
     k.label = '窓の外をながめている';
     yield* waitMin(rand(3, 5));
     const h = hour();
-    say(k, ctx.fuyu.windowLines() ?? (h >= 16.8 && h < 19 ? L.windowEve : W().env.night > 0.5 ? L.windowNight : L.windowDay));
+    // 窓辺のヒヤシンスがあるあいだは、ときどきヒヤシンスの話
+    if (hyacinth.inSeason() && chance(0.5)) say(k, [hyacinth.line()]);
+    else say(k, ctx.fuyu.windowLines() ?? (h >= 16.8 && h < 19 ? L.windowEve : W().env.night > 0.5 ? L.windowNight : L.windowDay));
     yield* waitMin(rand(6, 10), (dt) => addStat('tanoshisa', dt * 0.15));
     tally('窓の外をながめた');
 }
@@ -975,6 +978,7 @@ export function request(id, data) {
         ctx.fx.toast('子みくろんはぐっすり眠っている…💤');
         return;
     }
+    if (id === 'hyacinth') { k.say(hyacinth.line()); return; }
     const guest = ctx.family.staying();
     const talkOnly = {
         guestbed: guest ? `今夜は${guest.def.name}が、ここで寝るんだっちゃ〜🌙` : 'お客さまのおふとんだっちゃ〜。だれか、泊まってってくれないかなぁ〜🌙',
@@ -1081,7 +1085,7 @@ export function talk(text) {
         tally(ans.store ? `まのの${MEMO_NAMES[ans.id]}は「${ans.a}」だって📝` : 'まのが今日のことを教えてくれた💬');
     } else {
         // 雪・雪だるま・こたつ・お正月の話（fuyu.js）。雪だるまや雪合戦は、そのままはじめる
-        const fy = ctx.fuyu.hear(t);
+        const fy = hyacinth.hear(t) ?? ctx.fuyu.hear(t);
         const rule = fy ? null : TALK.find(([re]) => re.test(t));
         reply = fy ?? talkSpecial(rule ? pick(rule[1]) : pick(/[?？]$/.test(t) ? TALK_ASK : TALK_DEFAULT));
         topic = fy ? null : rule?.[2] ?? 'default';

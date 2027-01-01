@@ -47,6 +47,7 @@ export function defaultState() {
         toshi: 0,         // さいごにみんなで年越しした年（あけた年。2027 など）
         hatsuhi: 0,       // さいごに初日の出を見た年
         kakizome: null,   // 書き初め { year, word }
+        hyacinthBloom: 0, // さいごに窓辺のヒヤシンスが咲いた年（hyacinth.js）
         nyGreet: null,    // その年、お正月のあいさつをすませた人 { year, ids }
     };
 }
