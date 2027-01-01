@@ -35,6 +35,13 @@ export const isDecoDays = (d = now()) => { const [m, day] = md(d); return (m ===
 export const isKakizomeDays = (d = now()) => { const [m, day] = md(d); return m === 1 && day >= 2 && day <= 7; };
 export const isJanuary = (d = now()) => md(d)[0] === 1;
 
+// 窓辺のヒヤシンス：植え付け（12月18日）から何日目か。季節が来るまえは、大きな数になる（hyacinth.js）
+export function hyacinthDay(d = now()) {
+    const [m, day] = md(d), y = d.getFullYear();
+    const start = m === 12 && day >= 18 ? y : y - 1;
+    return Math.round((Date.UTC(y, m - 1, day) - Date.UTC(start, 11, 18)) / 86400000);
+}
+
 // 「ことし」の年。大みそかは、あけてからの年（2026年12月31日なら 2027）
 export const newYear = (d = now()) => d.getFullYear() + (md(d)[0] === 12 ? 1 : 0);
 export const thisYear = (d = now()) => d.getFullYear();

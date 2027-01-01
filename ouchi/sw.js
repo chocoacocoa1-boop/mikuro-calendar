@@ -1,6 +1,6 @@
 // 子みくろんのおうち サービスワーカー
 // 中身を変えたら CACHE_NAME の番号を上げること（js/main.js の APP_VER もいっしょに）
-const CACHE_NAME = 'komikuron-ouchi-v14';
+const CACHE_NAME = 'komikuron-ouchi-v15';
 const ASSETS = [
     './',
     './index.html',
@@ -26,6 +26,7 @@ const ASSETS = [
     './js/fx.js',
     './js/garden.js',
     './js/house.js',
+    './js/hyacinth.js',
     './js/life.js',
     './js/lines.js',
     './js/main.js',
